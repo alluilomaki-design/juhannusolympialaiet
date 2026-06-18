@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Midsummer Olympics</title>
+
+<style>
+body{
+    font-family: Arial, sans-serif;
+    background:#eef7ff;
+    max-width:1200px;
+    margin:auto;
+    padding:20px;
+}
+
+h1{
+    text-align:center;
+}
+
+.section{
+    background:white;
+    padding:15px;
+    border-radius:10px;
+    margin-bottom:20px;
+}
+
+button{
+    padding:8px 15px;
+    cursor:pointer;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+    margin-top:10px;
+}
+
+th,td{
+    border:1px solid #ddd;
+    padding:8px;
+    text-align:center;
+}
+
+.gold{background:#ffd700;}
+.silver{background:#c0c0c0;}
+.bronze{background:#cd7f32;}
+</style>
+</head>
+
+<body>
+
+<h1>🔥 Midsummer Olympics 🔥</h1>
+
+<div class="section">
+    <h2>Participants</h2>
+    <input id="participantName" placeholder="Participant name">
+    <button onclick="addParticipant()">Add</button>
+
+    <ul id="participantsList"></ul>
+</div>
+
+<div class="section">
+    <h2>Sports</h2>
+
+    <input id="sportName" placeholder="Sport name">
+
+    <select id="sportType">
+        <option value="high">Higher Result Wins</option>
+        <option value="low">Lower Result Wins</option>
+    </select>
+
+    <button onclick="addSport()">Add Sport</button>
+
+    <div id="sportsContainer"></div>
+</div>
+
+<div class="section">
+    <h2>Overall Scoreboard</h2>
+    <table id="scoreboard">
+        <thead>
+            <tr>
+                <th>Rank</th>
+                <th>Participant</th>
+                <th>Total Points</th>
+            </tr>
+        </thead>
+        <tbody></tbody>
+    </table>
+</div>
+
+<script>
+
+let participants = [];
+let sports = [];
+
+function addParticipant(){
+    const name=document.getElementById("participantName").value.trim();
+
+    if(!name) return;
+
+    participants.push(name);
+    document.getElementById("participantName").value="";
+    renderParticipants();
+    renderSports();
+    updateScoreboard();
+}
+
+function renderParticipants(){
+    document.getElementById("participantsList").innerHTML=
+        participants.map(p=>`<li>${p}</li>`).join("");
+}
+
+function addSport(){
+
+    const name=document.getElementById("sportName").value.trim();
+    const type=document.getElementById("sportType").value;
+
+    if(!name) return;
+
+    sports.push({
+        name,
+        type,
+        results:{}
+    });
+
+    document.getElementById("sportName").value="";
+
+    renderSports();
+}
+
+function renderSports(){
+
+    const container=document.getElementById("sportsContainer");
+
+    container.innerHTML="";
+
+    sports.forEach((sport,index)=>{
+
+        let html=`
+        <div class="section">
+            <h3>${sport.name}</h3>
+
+            <table>
+                <tr>
+                    <th>Participant</th>
+                    <th>Result</th>
+                </tr>
+        `;
+
+        participants.forEach(name=>{
+
+            const value=sport.results[name] ?? "";
+
+            html+=`
+            <tr>
+                <td>${name}</td>
+                <td>
+                    <input
+                    type="number"
+                    value="${value}"
+                    onchange="updateResult(${index},'${name}',this.value)">
+                </td>
+            </tr>`;
+        });
+
+        html+=`</table></div>`;
+
+        container.innerHTML+=html;
+    });
+}
+
+function updateResult(sportIndex,name,value){
+
+    sports[sportIndex].results[name]=Number(value);
+
+    updateScoreboard();
+}
+
+function updateScoreboard(){
+
+    let totals={};
+
+    participants.forEach(p=>totals[p]=0);
+
+    sports.forEach(sport=>{
+
+        let entries=participants
+            .filter(p=>sport.results[p]!==undefined && sport.results[p]!==0)
+            .map(p=>({
+                name:p,
+                result:sport.results[p]
+            }));
+
+        entries.sort((a,b)=>
+            sport.type==="high"
+                ? b.result-a.result
+                : a.result-b.result
+        );
+
+        entries.forEach((entry,index)=>{
+
+            let points=entries.length-index;
+
+            totals[entry.name]+=points;
+        });
+
+    });
+
+    let ranking=Object.entries(totals)
+        .sort((a,b)=>b[1]-a[1]);
+
+    let html="";
+
+    ranking.forEach((r,index)=>{
+
+        let cls="";
+
+        if(index===0) cls="gold";
+        else if(index===1) cls="silver";
+        else if(index===2) cls="bronze";
+
+        html+=`
+        <tr class="${cls}">
+            <td>${index+1}</td>
+            <td>${r[0]}</td>
+            <td>${r[1]}</td>
+        </tr>`;
+    });
+
+    document.querySelector("#scoreboard tbody").innerHTML=html;
+}
+
+</script>
+
+</body>
+</html>
